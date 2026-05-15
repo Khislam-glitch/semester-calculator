@@ -1,0 +1,961 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=yes"
+    />
+    <title>Semester Calculator | Algerian System</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      /* Light / Dark variables – dynamic via class on body */
+      body {
+        --bg: #0a0a0f;
+        --surface: #12121a;
+        --surface2: #1a1a26;
+        --border: #2a2a3e;
+        --accent: #6c63ff;
+        --accent2: #ff6584;
+        --accent3: #43e97b;
+        --text: #e8e8f0;
+        --muted: #7070a0;
+        --pass: #43e97b;
+        --fail: #ff6584;
+        --warn: #f9ca24;
+        --shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        --card-hover: rgba(108, 99, 255, 0.08);
+        transition:
+          background-color 0.2s ease,
+          color 0.2s ease,
+          border-color 0.2s;
+      }
+
+      body.light {
+        --bg: #f4f6fc;
+        --surface: #ffffff;
+        --surface2: #f0f2f8;
+        --border: #e2e8f0;
+        --accent: #5b52e0;
+        --accent2: #e85370;
+        --accent3: #2dcc6b;
+        --text: #1a1e2c;
+        --muted: #5b6e8c;
+        --pass: #1f8b4c;
+        --fail: #d14561;
+        --warn: #e6a017;
+        --shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
+        --card-hover: rgba(91, 82, 224, 0.05);
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: "JetBrains Mono", monospace;
+        min-height: 100vh;
+        padding: 20px 16px 48px;
+        position: relative;
+        transition:
+          background 0.3s,
+          color 0.2s;
+      }
+
+      /* subtle animated blobs – softer for both themes */
+      body::before {
+        content: "";
+        position: fixed;
+        top: -150px;
+        left: -150px;
+        width: 400px;
+        height: 400px;
+        background: radial-gradient(
+          circle,
+          rgba(108, 99, 255, 0.1) 0%,
+          transparent 70%
+        );
+        pointer-events: none;
+        animation: blob1 12s ease-in-out infinite;
+      }
+      body::after {
+        content: "";
+        position: fixed;
+        bottom: -100px;
+        right: -100px;
+        width: 350px;
+        height: 350px;
+        background: radial-gradient(
+          circle,
+          rgba(255, 101, 132, 0.08) 0%,
+          transparent 70%
+        );
+        pointer-events: none;
+        animation: blob2 14s ease-in-out infinite;
+      }
+
+      @keyframes blob1 {
+        0%,
+        100% {
+          transform: translate(0, 0);
+        }
+        50% {
+          transform: translate(30px, 20px);
+        }
+      }
+      @keyframes blob2 {
+        0%,
+        100% {
+          transform: translate(0, 0);
+        }
+        50% {
+          transform: translate(-20px, -30px);
+        }
+      }
+
+      .container {
+        max-width: 800px;
+        margin: 0 auto;
+        position: relative;
+        z-index: 2;
+      }
+
+      /* Header + theme toggle */
+      .header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-bottom: 32px;
+      }
+      header {
+        flex: 1;
+      }
+      .logo-tag {
+        font-size: 11px;
+        color: var(--accent);
+        letter-spacing: 4px;
+        text-transform: uppercase;
+        margin-bottom: 8px;
+        opacity: 0.8;
+      }
+      h1 {
+        font-family: "Syne", sans-serif;
+        font-size: clamp(1.8rem, 7vw, 3rem);
+        font-weight: 800;
+        line-height: 1.1;
+        background: linear-gradient(
+          135deg,
+          var(--text) 0%,
+          var(--accent) 60%,
+          var(--accent2) 100%
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      .subtitle {
+        color: var(--muted);
+        font-size: 12px;
+        letter-spacing: 0.5px;
+      }
+
+      /* Theme switch button */
+      .theme-switch {
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: 40px;
+        padding: 8px 14px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s;
+        color: var(--text);
+        backdrop-filter: blur(4px);
+      }
+      .theme-switch:hover {
+        border-color: var(--accent);
+        background: var(--surface);
+        transform: scale(0.98);
+      }
+      .theme-icon {
+        font-size: 18px;
+      }
+
+      /* module cards - responsive & touch-friendly */
+      #modules-list {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        margin-bottom: 24px;
+      }
+      .module-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        overflow: hidden;
+        transition: all 0.2s;
+        box-shadow: var(--shadow);
+      }
+      .module-card:hover {
+        border-color: var(--accent);
+        box-shadow: 0 8px 22px rgba(108, 99, 255, 0.12);
+      }
+
+      .card-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 16px;
+        background: var(--surface2);
+        border-bottom: 1px solid var(--border);
+      }
+      .module-num {
+        font-size: 11px;
+        font-weight: 800;
+        background: rgba(108, 99, 255, 0.15);
+        padding: 4px 12px;
+        border-radius: 30px;
+        color: var(--accent);
+        white-space: nowrap;
+      }
+      .module-name-input {
+        flex: 2;
+        min-width: 110px;
+        background: transparent;
+        border: none;
+        color: var(--text);
+        font-family: "Syne", sans-serif;
+        font-weight: 600;
+        font-size: 14px;
+        outline: none;
+        padding: 6px 0;
+      }
+      .module-name-input::placeholder {
+        color: var(--muted);
+        opacity: 0.6;
+      }
+      .coeff-wrap {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(108, 99, 255, 0.05);
+        padding: 4px 10px;
+        border-radius: 36px;
+      }
+      .coeff-label {
+        font-size: 10px;
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .coeff-input {
+        width: 52px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        color: var(--accent);
+        font-family: monospace;
+        font-weight: 600;
+        padding: 5px 6px;
+        text-align: center;
+        font-size: 13px;
+      }
+      .remove-btn {
+        background: transparent;
+        border: none;
+        color: var(--muted);
+        font-size: 20px;
+        cursor: pointer;
+        width: 32px;
+        height: 32px;
+        border-radius: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+      }
+      .remove-btn:hover {
+        background: rgba(255, 101, 132, 0.15);
+        color: var(--fail);
+      }
+      .module-avg {
+        font-family: "Syne", sans-serif;
+        font-weight: 800;
+        font-size: 13px;
+        padding: 4px 12px;
+        border-radius: 28px;
+        background: var(--surface);
+      }
+      .avg-pass {
+        background: rgba(67, 233, 123, 0.15);
+        color: var(--pass);
+      }
+      .avg-fail {
+        background: rgba(255, 101, 132, 0.15);
+        color: var(--fail);
+      }
+      .avg-empty {
+        color: var(--muted);
+        background: var(--surface);
+      }
+
+      /* grades row: responsive grid */
+      .grades-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--border);
+      }
+      .grade-field {
+        flex: 1;
+        min-width: 120px;
+      }
+      .field-label {
+        font-size: 9px;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 5px;
+      }
+      .grade-input-wrap {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 8px 12px;
+        transition: border 0.2s;
+      }
+      .grade-input-wrap:focus-within {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px rgba(108, 99, 255, 0.2);
+      }
+      .grade-input {
+        flex: 1;
+        background: transparent;
+        border: none;
+        color: var(--text);
+        font-size: 15px;
+        font-weight: 500;
+        outline: none;
+        width: 100%;
+      }
+      .grade-unit {
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .toggle-wrap {
+        display: flex;
+        gap: 16px;
+        padding: 12px 16px;
+        background: var(--surface2);
+        border-top: 1px solid var(--border);
+      }
+      .toggle-label {
+        font-size: 11px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--muted);
+        cursor: pointer;
+      }
+      .toggle-checkbox {
+        width: 16px;
+        height: 16px;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+
+      /* buttons */
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin: 24px 0 32px;
+      }
+      .btn {
+        font-family: "Syne", sans-serif;
+        font-weight: 700;
+        font-size: 13px;
+        padding: 10px 18px;
+        border-radius: 44px;
+        border: none;
+        cursor: pointer;
+        transition: 0.2s;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        color: var(--text);
+      }
+      .btn-primary {
+        background: var(--accent);
+        color: white;
+        border: none;
+      }
+      .btn-primary:hover {
+        filter: brightness(1.05);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 14px rgba(108, 99, 255, 0.3);
+      }
+      .btn-outline:hover {
+        border-color: var(--accent2);
+        color: var(--accent2);
+        background: rgba(255, 101, 132, 0.05);
+      }
+
+      /* result panel */
+      #result-panel {
+        background: var(--surface);
+        border-radius: 24px;
+        border: 1px solid var(--border);
+        margin-top: 16px;
+        display: none;
+        overflow: hidden;
+        box-shadow: var(--shadow);
+      }
+      #result-panel.visible {
+        display: block;
+        animation: fadeUp 0.35s ease;
+      }
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(12px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .result-header {
+        background: var(--surface2);
+        padding: 16px 20px;
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        flex-wrap: wrap;
+        justify-content: space-between;
+      }
+      .result-title {
+        font-size: 12px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-weight: 700;
+      }
+      .big-avg {
+        font-family: "Syne", sans-serif;
+        font-size: 2rem;
+        font-weight: 800;
+        line-height: 1;
+      }
+      .result-body {
+        padding: 16px 20px 24px;
+        overflow-x: auto;
+      }
+      .result-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+      }
+      .result-table th {
+        text-align: left;
+        font-size: 10px;
+        letter-spacing: 1px;
+        color: var(--muted);
+        padding: 8px 6px;
+        border-bottom: 1px solid var(--border);
+      }
+      .result-table td {
+        padding: 10px 6px;
+        border-bottom: 1px solid rgba(42, 42, 62, 0.2);
+        vertical-align: middle;
+      }
+      body.light .result-table td {
+        border-bottom-color: rgba(0, 0, 0, 0.05);
+      }
+      .td-name {
+        font-weight: 700;
+        font-family: "Syne", sans-serif;
+      }
+      .td-avg {
+        text-align: right;
+        font-family: monospace;
+        font-weight: 600;
+      }
+      .td-coeff {
+        text-align: center;
+        color: var(--muted);
+      }
+      .pill {
+        font-size: 10px;
+        font-weight: 800;
+        padding: 4px 10px;
+        border-radius: 40px;
+        display: inline-block;
+        letter-spacing: 0.5px;
+      }
+      .pill-pass {
+        background: rgba(67, 233, 123, 0.12);
+        color: var(--pass);
+      }
+      .pill-fail {
+        background: rgba(255, 101, 132, 0.12);
+        color: var(--fail);
+      }
+      .pill-comp {
+        background: rgba(249, 202, 36, 0.12);
+        color: var(--warn);
+      }
+      .status-banner {
+        margin-top: 20px;
+        padding: 14px 18px;
+        border-radius: 18px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 700;
+      }
+      .banner-pass {
+        background: rgba(67, 233, 123, 0.1);
+        border-left: 4px solid var(--pass);
+        color: var(--pass);
+      }
+      .banner-comp {
+        background: rgba(249, 202, 36, 0.08);
+        border-left: 4px solid var(--warn);
+        color: var(--warn);
+      }
+      .banner-fail {
+        background: rgba(255, 101, 132, 0.08);
+        border-left: 4px solid var(--fail);
+        color: var(--fail);
+      }
+      .note-text {
+        margin-top: 12px;
+        font-size: 11px;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+
+      @media (max-width: 550px) {
+        body {
+          padding: 16px 12px 40px;
+        }
+        .card-header {
+          flex-direction: row;
+          flex-wrap: wrap;
+        }
+        .coeff-wrap {
+          margin-left: auto;
+        }
+        .grades-row {
+          flex-direction: column;
+          gap: 10px;
+        }
+        .grade-field {
+          width: 100%;
+        }
+        .btn {
+          flex: 1 0 auto;
+          justify-content: center;
+        }
+        .result-header {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+        .big-avg {
+          font-size: 1.8rem;
+        }
+        .module-name-input {
+          font-size: 13px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header-row">
+        <header>
+          <div class="logo-tag">// FACULTY TOOLS</div>
+          <h1>Semester<br />Calculator</h1>
+          <p class="subtitle">Algerian system · coefficients · exam + TD/TP</p>
+        </header>
+        <button
+          class="theme-switch"
+          id="themeToggle"
+          aria-label="Dark/Light mode"
+        >
+          <span class="theme-icon">🌙</span>
+          <span>Dark</span>
+        </button>
+      </div>
+
+      <div id="modules-list"></div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="addModuleBtn">+ Add Module</button>
+        <button class="btn btn-outline" id="calculateBtn">⟶ Calculate</button>
+        <button class="btn btn-outline" id="resetBtn">↺ Reset</button>
+      </div>
+
+      <div id="result-panel">
+        <div class="result-header">
+          <span class="result-title">Semester transcript</span>
+          <span class="big-avg" id="big-avg">—</span>
+        </div>
+        <div class="result-body">
+          <table class="result-table">
+            <thead>
+              <tr>
+                <th>Module</th>
+                <th style="text-align: center">Coeff</th>
+                <th style="text-align: right">Avg /20</th>
+                <th style="text-align: center">Status</th>
+              </tr>
+            </thead>
+            <tbody id="result-tbody"></tbody>
+          </table>
+          <div id="status-banner"></div>
+          <p class="note-text" id="note-text"></p>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ---------- MODULE MANAGEMENT ----------
+      let moduleIdCounter = 0;
+
+      function addModule() {
+        moduleIdCounter++;
+        const id = moduleIdCounter;
+        const modulesContainer = document.getElementById("modules-list");
+        const card = document.createElement("div");
+        card.className = "module-card";
+        card.id = `module-${id}`;
+        card.innerHTML = `
+      <div class="card-header">
+        <span class="module-num">M${String(id).padStart(2, "0")}</span>
+        <input class="module-name-input" placeholder="Module name…" id="name-${id}" autocomplete="off">
+        <div class="coeff-wrap">
+          <span class="coeff-label">COEFF</span>
+          <input class="coeff-input" type="number" min="1" max="10" step="0.5" value="2" id="coeff-${id}" oninput="liveAvg(${id})">
+        </div>
+        <span class="module-avg avg-empty" id="avg-badge-${id}">—</span>
+        <button class="remove-btn" onclick="removeModule(${id})" title="Remove">✕</button>
+      </div>
+      <div class="grades-row">
+        <div class="grade-field">
+          <div class="field-label">Examen</div>
+          <div class="grade-input-wrap">
+            <input class="grade-input" type="number" min="0" max="20" step="0.25" placeholder="—" id="exam-${id}" oninput="liveAvg(${id})">
+            <span class="grade-unit">/20</span>
+          </div>
+        </div>
+        <div class="grade-field" id="td-field-${id}" style="display:none">
+          <div class="field-label">TD</div>
+          <div class="grade-input-wrap">
+            <input class="grade-input" type="number" min="0" max="20" step="0.25" placeholder="—" id="td-${id}" oninput="liveAvg(${id})">
+            <span class="grade-unit">/20</span>
+          </div>
+        </div>
+        <div class="grade-field" id="tp-field-${id}" style="display:none">
+          <div class="field-label">TP</div>
+          <div class="grade-input-wrap">
+            <input class="grade-input" type="number" min="0" max="20" step="0.25" placeholder="—" id="tp-${id}" oninput="liveAvg(${id})">
+            <span class="grade-unit">/20</span>
+          </div>
+        </div>
+      </div>
+      <div class="toggle-wrap">
+        <label class="toggle-label"><input type="checkbox" class="toggle-checkbox" data-type="td" data-id="${id}" onchange="toggleField(${id},'td')"> TD</label>
+        <label class="toggle-label"><input type="checkbox" class="toggle-checkbox" data-type="tp" data-id="${id}" onchange="toggleField(${id},'tp')"> TP</label>
+      </div>
+    `;
+        modulesContainer.appendChild(card);
+        // auto-focus name field
+        document.getElementById(`name-${id}`).focus();
+        liveAvg(id);
+      }
+
+      function removeModule(id) {
+        const el = document.getElementById(`module-${id}`);
+        if (el) {
+          el.style.transition = "opacity 0.15s, transform 0.15s";
+          el.style.opacity = "0";
+          el.style.transform = "scale(0.96)";
+          setTimeout(() => {
+            if (el && el.remove) el.remove();
+            // if no modules left, reset panel visibility optionally
+            if (document.querySelectorAll(".module-card").length === 0) {
+              document
+                .getElementById("result-panel")
+                .classList.remove("visible");
+            }
+          }, 130);
+        }
+      }
+
+      function toggleField(id, type) {
+        const field = document.getElementById(`${type}-field-${id}`);
+        if (field) {
+          const isHidden = field.style.display === "none";
+          field.style.display = isHidden ? "flex" : "none";
+          // Clear input if hidden to avoid misleading values
+          if (!isHidden) {
+            const input = document.getElementById(`${type}-${id}`);
+            if (input && input.value === "") input.value = "";
+          }
+          liveAvg(id);
+        }
+      }
+
+      function getModuleAvg(id) {
+        const examEl = document.getElementById(`exam-${id}`);
+        if (!examEl) return NaN;
+        const exam = parseFloat(examEl.value);
+        if (isNaN(exam)) return NaN;
+
+        const tdField = document.getElementById(`td-field-${id}`);
+        const tpField = document.getElementById(`tp-field-${id}`);
+        const hasTD = tdField && tdField.style.display !== "none";
+        const hasTP = tpField && tpField.style.display !== "none";
+
+        const td = hasTD
+          ? parseFloat(document.getElementById(`td-${id}`)?.value)
+          : NaN;
+        const tp = hasTP
+          ? parseFloat(document.getElementById(`tp-${id}`)?.value)
+          : NaN;
+
+        // Weighted average following Algerian standard (flexible)
+        let avg;
+        if (!hasTD && !hasTP) {
+          avg = exam;
+        } else if (hasTD && !hasTP) {
+          const tdVal = isNaN(td) ? 0 : td;
+          avg = exam * 0.6 + tdVal * 0.4;
+        } else if (!hasTD && hasTP) {
+          const tpVal = isNaN(tp) ? 0 : tp;
+          avg = exam * 0.6 + tpVal * 0.4;
+        } else {
+          const tdVal = isNaN(td) ? 0 : td;
+          const tpVal = isNaN(tp) ? 0 : tp;
+          avg = exam * 0.6 + tdVal * 0.2 + tpVal * 0.2;
+        }
+        return Math.min(20, Math.max(0, Math.round(avg * 100) / 100));
+      }
+
+      function liveAvg(id) {
+        const avg = getModuleAvg(id);
+        const badge = document.getElementById(`avg-badge-${id}`);
+        if (!badge) return;
+        if (isNaN(avg)) {
+          badge.textContent = "—";
+          badge.className = "module-avg avg-empty";
+        } else {
+          badge.textContent = avg.toFixed(2);
+          badge.className = `module-avg ${avg >= 10 ? "avg-pass" : "avg-fail"}`;
+        }
+      }
+
+      function calculate() {
+        const cards = document.querySelectorAll(".module-card");
+        if (cards.length === 0) {
+          addModule();
+          setTimeout(() => calculate(), 50);
+          return;
+        }
+
+        let totalWeighted = 0;
+        let totalCoeff = 0;
+        const rows = [];
+        let hasData = false;
+
+        cards.forEach((card) => {
+          const id = card.id.split("-")[1];
+          const nameField = document.getElementById(`name-${id}`);
+          let name = nameField ? nameField.value.trim() : `Module ${id}`;
+          if (name === "") name = `Module ${id}`;
+          const coeffEl = document.getElementById(`coeff-${id}`);
+          const coeff = coeffEl ? parseFloat(coeffEl.value) || 1 : 1;
+          const avg = getModuleAvg(id);
+          if (!isNaN(avg)) {
+            hasData = true;
+            totalWeighted += avg * coeff;
+            totalCoeff += coeff;
+          }
+          rows.push({ name, coeff, avg });
+        });
+
+        if (!hasData) {
+          alert("Please enter at least one exam grade before calculating.");
+          return;
+        }
+
+        const semAvg = Math.round((totalWeighted / totalCoeff) * 100) / 100;
+        const tbody = document.getElementById("result-tbody");
+        tbody.innerHTML = "";
+        rows.forEach((r) => {
+          if (isNaN(r.avg)) return;
+          let statusHtml = "";
+          let avgColor = "var(--muted)";
+          if (r.avg >= 10) {
+            statusHtml = '<span class="pill pill-pass">PASS</span>';
+            avgColor = "var(--pass)";
+          } else if (r.avg >= 8) {
+            statusHtml = '<span class="pill pill-comp">COMP</span>';
+            avgColor = "var(--warn)";
+          } else {
+            statusHtml = '<span class="pill pill-fail">FAIL</span>';
+            avgColor = "var(--fail)";
+          }
+          tbody.innerHTML += `
+        <tr>
+          <td class="td-name">${escapeHtml(r.name)}</td>
+          <td class="td-coeff">${r.coeff}</td>
+          <td class="td-avg" style="color:${avgColor}">${r.avg.toFixed(2)}</td>
+          <td class="td-status">${statusHtml}</td>
+        </tr>
+      `;
+        });
+
+        const bigSpan = document.getElementById("big-avg");
+        bigSpan.textContent = semAvg.toFixed(2) + " /20";
+        bigSpan.style.color =
+          semAvg >= 10
+            ? "var(--pass)"
+            : semAvg >= 8
+              ? "var(--warn)"
+              : "var(--fail)";
+
+        let bannerClass, icon, bannerText, note;
+        if (semAvg >= 10) {
+          bannerClass = "banner-pass";
+          icon = "✓";
+          bannerText = "Admitted — Semester validated";
+          note =
+            "Your weighted average meets the required 10/20 threshold. Congratulations!";
+        } else if (semAvg >= 8) {
+          bannerClass = "banner-comp";
+          icon = "⚠";
+          bannerText = "Compensable — Subject to jury decision";
+          note =
+            "Average between 8 and 10. Modules with grades ≥10 may compensate fails at the discretion of the academic jury.";
+        } else {
+          bannerClass = "banner-fail";
+          icon = "✕";
+          bannerText = "Failed — Semester not validated";
+          note =
+            "Average below 8/20. Retake or remedial exams may be required.";
+        }
+
+        document.getElementById("status-banner").innerHTML = `
+      <div class="status-banner ${bannerClass}">
+        <span style="font-size:22px">${icon}</span>
+        <span>${bannerText}</span>
+      </div>
+    `;
+        document.getElementById("note-text").textContent = note;
+
+        const panel = document.getElementById("result-panel");
+        panel.classList.add("visible");
+        panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+
+      function escapeHtml(str) {
+        return str.replace(/[&<>]/g, function (m) {
+          if (m === "&") return "&amp;";
+          if (m === "<") return "&lt;";
+          if (m === ">") return "&gt;";
+          return m;
+        });
+      }
+
+      function resetAll() {
+        if (!confirm("Reset all modules and grades?")) return;
+        const container = document.getElementById("modules-list");
+        container.innerHTML = "";
+        moduleIdCounter = 0;
+        document.getElementById("result-panel").classList.remove("visible");
+        // add default 3 modules to mirror original behavior
+        for (let i = 0; i < 3; i++) addModule();
+      }
+
+      // --- THEME SWITCH (dark/light) with local storage ---
+      function initTheme() {
+        const stored = localStorage.getItem("semester-theme");
+        const prefersDark = window.matchMedia(
+          "(prefers-color-scheme: dark)",
+        ).matches;
+        let theme =
+          stored === "light"
+            ? "light"
+            : stored === "dark"
+              ? "dark"
+              : prefersDark
+                ? "dark"
+                : "light";
+        applyTheme(theme);
+      }
+      function applyTheme(theme) {
+        const body = document.body;
+        const toggleBtn = document.getElementById("themeToggle");
+        if (theme === "light") {
+          body.classList.add("light");
+          if (toggleBtn) {
+            toggleBtn.innerHTML = `<span class="theme-icon">☀️</span><span>Light</span>`;
+          }
+          localStorage.setItem("semester-theme", "light");
+        } else {
+          body.classList.remove("light");
+          if (toggleBtn) {
+            toggleBtn.innerHTML = `<span class="theme-icon">🌙</span><span>Dark</span>`;
+          }
+          localStorage.setItem("semester-theme", "dark");
+        }
+      }
+      function toggleTheme() {
+        const isLight = document.body.classList.contains("light");
+        applyTheme(isLight ? "dark" : "light");
+      }
+
+      // event listeners
+      document.addEventListener("DOMContentLoaded", () => {
+        initTheme();
+        document
+          .getElementById("themeToggle")
+          .addEventListener("click", toggleTheme);
+        document
+          .getElementById("addModuleBtn")
+          .addEventListener("click", addModule);
+        document
+          .getElementById("calculateBtn")
+          .addEventListener("click", calculate);
+        document.getElementById("resetBtn").addEventListener("click", resetAll);
+        // start with 3 modules as original behavior
+        if (document.querySelectorAll(".module-card").length === 0) {
+          for (let i = 0; i < 3; i++) addModule();
+        }
+      });
+    </script>
+  </body>
+</html>
